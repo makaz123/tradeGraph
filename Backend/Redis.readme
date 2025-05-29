@@ -1,0 +1,155 @@
+# 🚀 Redis Setup and Usage Guide
+
+## 📋 Prerequisites
+```diff
++ ✓ Docker Desktop installed on your machine
++ ✓ PowerShell with Administrator privileges
+```
+
+## 🔧 Installation Steps
+
+### 1️⃣ Start Docker Desktop
+```diff
++ ▶️ Open Docker Desktop
++ ▶️ Wait until Docker Engine is running (green circle in bottom left)
+```
+
+### 2️⃣ Open PowerShell as Administrator
+```diff
++ ▶️ Press Windows key
++ ▶️ Type "PowerShell"
++ ▶️ Right-click on "Windows PowerShell"
++ ▶️ Select "Run as administrator"
++ ▶️ Click "Yes" when prompted
+```
+
+### 3️⃣ Run Redis Container
+```powershell
+# 🔵 This command will:
+# 🟦 -d            : Run container in detached mode (background)
+# 🟦 --name        : Name the container 'redis-server'
+# 🟦 -p 6379:6379  : Map port 6379 from host to container
+# 🟦 -v redis-data : Create a volume for data persistence
+# 🟦 redis:7-alpine: Use Redis 7 Alpine (lightweight) image
+# 🟦 --requirepass : Set Redis password
+
+docker run -d --name redis-server -p 6379:6379 -v redis-data:/data redis:7-alpine redis-server --requirepass yourpassword
+
+
+docker run -d \                           # ✅ FIXED - Docker run in background
+  --name redis-server \                  # 🔁 CUSTOM - Change 'redis-server' to any name
+  -p 6379:6379 \                          # 🔁 CUSTOM (left side only) - Map host port
+  -v redis-data:/data \                  # 🔁 CUSTOM - Change 'redis-data' volume name
+  redis:7-alpine \                       # 🔁 CUSTOM - You can choose other Redis versions
+  redis-server --requirepass mypassword  # 🔁 CUSTOM - Change 'mypassword' to your own
+
+```
+
+### 4️⃣ Verify Installation
+```powershell
+# 🟢 Check if container is running
+docker ps
+
+# 🟢 Expected output should show:
+# CONTAINER ID   IMAGE            COMMAND                  STATUS         PORTS                    NAMES
+# abc123...      redis:7-alpine   "docker-entrypoint.s…"  Up 2 minutes  0.0.0.0:6379->6379/tcp  redis-server
+```
+
+## 🛠️ Common Redis Commands
+
+### 📦 Container Management
+```powershell
+# 🔸 Stop Redis container
+docker stop redis-server
+
+# 🔸 Start Redis container
+docker start redis-server
+
+# 🔸 Remove Redis container (will not delete data volume)
+docker rm redis-server
+
+# 🔸 Remove Redis container and its volume
+docker rm -v redis-server
+```
+
+### 🔌 Connecting to Redis CLI
+```powershell
+# 🔹 Connect to Redis CLI inside container
+docker exec -it redis-server redis-cli
+
+# 🔹 Authenticate with password
+AUTH yourpassword
+
+# 🔹 Test connection
+PING
+# Should return "PONG"
+```
+
+### 📝 Basic Redis Commands
+```redis
+# 💾 Data Operations
+SET key value          # Store data
+GET key               # Retrieve data
+DEL key              # Delete data
+EXISTS key           # Check existence
+SETEX key 60 value   # Set with 60s expiry
+KEYS *               # List all keys
+```
+
+## ⚠️ Troubleshooting
+
+### 🔴 If container fails to start:
+```powershell
+# 1️⃣ Check if port 6379 is already in use:
+netstat -ano | findstr :6379
+
+# 2️⃣ Check Docker logs:
+docker logs redis-server
+```
+
+### 🔴 If can't connect to Redis:
+```powershell
+# 1️⃣ Verify container is running:
+docker ps | findstr redis-server
+
+# 2️⃣ Check Redis logs:
+docker logs redis-server
+```
+
+## 📌 Important Notes
+```diff
++ ⭐ Always use a strong password in production
++ ⭐ The default Redis port is 6379
++ ⭐ Data is persisted in the 'redis-data' volume
++ ⭐ Redis is running in protected mode (password required)
++ ⭐ Container will restart automatically unless stopped manually
+```
+
+## 💻 For Development
+```javascript
+// 🔗 Connection URL format:
+'redis://default:yourpassword@localhost:6379'
+
+// 📦 Recommended NPM packages:
+npm install ioredis   // Preferred
+// OR
+npm install redis     // Alternative
+```
+
+## 🔒 Security Best Practices
+```diff
++ 🛡️ Always use a strong password
++ 🛡️ Don't expose Redis port to public network
++ 🛡️ Use Redis ACLs for fine-grained access control
++ 🛡️ Regularly update Redis image
++ 🛡️ Monitor Redis logs for suspicious activity
+```
+
+## 🎨 Color Legend
+```diff
++ 🟢 Success/Completion
+- 🔴 Error/Warning
+# 🔵 Information
+! 🟡 Important Note
+@ 🟣 Security Related
+```
