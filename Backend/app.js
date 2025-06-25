@@ -12,7 +12,10 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const errorHandler = require('./middlewares/error.middleware');
-const userRoutes=require('./routes/user.routes')
+const userRoutes=require('./routes/user.routes');
+const otpRoutes=require('./routes/otp.routes')
+const candleRoutes=require('./routes/candle.routes')
+const { generalApiLimiter } = require('./middlewares/rateLimiter');
 
 // Connect to database
 connectDb();
@@ -27,12 +30,8 @@ app.use(express.json()); // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
 app.use(cookieParser()); // Parse cookies
 
-// Rate limiter
-app.use(rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 100, // Max 100 requests per IP
-    message: "Too many requests from this IP, please try again in 15 minutes",
-}));
+// Apply the general rate limiter to all requests
+app.use(generalApiLimiter);
 
 // CORS setup
 app.use(cors({
@@ -55,6 +54,9 @@ app.use(cors({
 
 //Routes
 app.use('/users',userRoutes)
+app.use('/otp',otpRoutes)
+app.use('/candles',candleRoutes);
+
 
 
 

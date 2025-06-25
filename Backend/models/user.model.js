@@ -29,11 +29,19 @@ const userSchema = new mongoose.Schema({
     },
     referralCode: {
         type: String,
-        required: true,
         index: true,
         unique: true,
         sparse: true,
     },
+    referredBy:{
+        type:String,
+        index:true,
+        sparse:true,
+
+
+    }
+
+
 }, { timestamps: true });
 
 // Pre-save hook to hash password(pre hooks with all objects)
@@ -61,6 +69,15 @@ userSchema.methods.generateRefreshToken = function () {
 
 
 }
+
+//Generate Referral code for user
+userSchema.methods.generateReferralCode=function(){
+    return Math.random().toString(36).substring(2,15);
+
+
+}
+
+
 
 
 

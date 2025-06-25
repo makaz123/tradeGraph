@@ -1,0 +1,25 @@
+
+
+Producer:
+  - Initializes queue
+  - Adds job ➜ Queue
+
+Redis:
+  - Stores job in queue
+
+Worker:
+  - Subscribes to queue
+  - Pulls job from queue
+  - Processes job
+
+High level flow of Queue Architecture
+
+--> Customer places an order(add job to a queue)
+
+--> Kitchen receives the order(Worker picks job from Queue)
+
+-->Chef uses order details to prepare food → worker uses job data to process
+
+-->Food is served → job is completed
+
+

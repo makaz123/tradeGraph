@@ -8,6 +8,8 @@ module.exports.connectDb=async()=>{
 
     }
     catch(error){
-        console.log(`Error connecting to the database ${error?.message}`)
+        console.error(`Error connecting to the database: ${error?.message}`);
+        throw error;
+      
     }
 }

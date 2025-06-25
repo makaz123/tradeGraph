@@ -1,18 +1,29 @@
+const Redis = require("ioredis");
 
-const Redis=require('ioredis')
+//Redis connection configuration for using redis commands directly
+const redis = new Redis({
+  host: process.env.REDIS_HOST,
+  port: process.env.REDIS_PORT,
 
-const redis=new Redis({
-    host:process.env.REDIS_HOST,
-    port:process.env.REDIS_PORT,
-  
-    password:process.env.REDIS_PASSWORD,
-    db:process.env.REDIS_DB
+  db: process.env.REDIS_DB,
+  maxRetriesPerRequest: null, //Important for Bull mq
+});
+redis.on("connect", () => {
+  console.log("Redis Connected");
+});
 
-})
-redis.on('connect',()=>{
-    console.log('Redis Connected')
-})
+redis.on("error", (err) => {
+  console.error(`Redis Error: ${err?.message}`);
+  throw err;
+});
 
-redis.on('error',(err)=>{
-    console.log('Redis Error','err?.message')
-})
+//Plain connection for bullmq and workers
+const connection = {
+  host: process.env.REDIS_HOST,
+  port: process.env.REDIS_PORT,
+
+  db: process.env.REDIS_DB,
+  maxRetriesPerRequest: null, // Important for BullMQ
+};
+
+module.exports = { redis, connection };
