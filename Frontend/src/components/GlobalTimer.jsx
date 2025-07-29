@@ -1,95 +1,130 @@
-import React, { useEffect, useRef, useContext, useState } from 'react';
+// GlobalTimer.jsx
+import React, { useEffect, useRef } from 'react';
+import { usePublicSocket } from '../context/publicSocketContext';
+import { toast } from 'react-toastify';
+import useRoundListener from '../hooks/useRoundListener';
 
-import {SocketContext} from '../context/socketContext'
-
-
-//The frontend component that connects to the backend and receives global timer updates
-
-
-
-
-
-//We have to create a function that will handle the new candle and latest candle new candle is generated every 1 minute and the latest candle is store in redis and we have to get the latest candle to user from redis and we have to update the graph with the latest candle
-
-// Function to handle candle data updates
+// Format and update candle data
 const handleCandleUpdate = (candleData, updateGraph) => {
+  const receivedAt = Date.now();
+  const latency = receivedAt - candleData.sentAt;
+  console.log(`The latency in new Candle ${latency} ms`);
+
   if (!candleData) return;
-  
-  // Convert the time to Unix timestamp (seconds)
   const timestamp = Math.floor(new Date(candleData.time).getTime() / 1000);
-  
-  // Format the candle data for the graph
-  const formattedCandle = {
+
+  updateGraph({
     time: timestamp,
     open: candleData.open,
     high: candleData.high,
     low: candleData.low,
-    close: candleData.close
-  };
-  
-  // Update the graph with the new candle
-  updateGraph(formattedCandle);
+    close: candleData.close,
+  });
 };
 
-export default function GlobalTimer({ onTick, onCandleUpdate }) {
+export default function GlobalTimer({ onTick, onCandleUpdate, onStartingPrice }) {
+  useRoundListener();
+
+  const socket = usePublicSocket();
+
   const intervalRef = useRef(null);
-  const socket = useContext(SocketContext);
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const lastRoundId = useRef(null);
+  const onTickRef = useRef(onTick);
 
   useEffect(() => {
-    function clearTimer() {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+    onTickRef.current = onTick;
+  }, [onTick]);
+
+  const clearTimer = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  const handleRound = (data) => {
+    if (!data?.roundId) return;
+
+
+    if (!data.endTime && data.startTime) {
+      const startMs = new Date(data.startTime).getTime();
+      data.endTime = new Date(startMs + 60_000).toISOString(); // Assume 1-min rounds
+    }
+
+    if (!data?.serverTime) {
+      data.serverTime = Date.now(); 
+    }
+
+    if (!data.endTime) return;
+
+    // If new round, trigger startingPrice handler
+    if (data.roundId !== lastRoundId.current) {
+      console.log('[TIMER] New round or first round:', data.roundId);
+      lastRoundId.current = data.roundId;
+
+      if (data.startingPrice && typeof onStartingPrice === 'function') {
+        onStartingPrice(data.startingPrice);
       }
     }
 
-    const handleRound = (data) => {
-      const { startTime, duration, serverTime, endTime } = data || {};
-      console.log('Received round event:', data);
-      if (!endTime || !serverTime) {
-        console.warn('Missing endTime or serverTime in round event');
-        return;
+    // Drift correction: client time - server time
+    const serverMs = new Date(data.serverTime).getTime();
+    const endMs = new Date(data.endTime).getTime();
+    const drift = Date.now() - serverMs;
+
+    const sync = () => {
+      const now = Date.now() - drift;
+      const secs = Math.max(0, Math.floor((endMs - now) / 1000));
+      onTickRef.current(secs);
+
+      if (secs <= 0) {
+        clearTimer();
       }
-      const drift = Date.now() - serverTime;
-      const adjustedNow = Date.now() - drift;
-      let secondsLeft = Math.max(0, Math.floor((endTime - adjustedNow) / 1000));
-      onTick(secondsLeft);
-      console.log('Timer should reset to:', secondsLeft, 'seconds');
-      clearTimer();
-      intervalRef.current = setInterval(() => {
-        const now = Date.now() - drift;
-        secondsLeft = Math.max(0, Math.floor((endTime - now) / 1000));
-        onTick(secondsLeft);
-        if (secondsLeft <= 0) {
-          clearTimer();
-        }
-      }, 1000);
     };
 
-    // Handle timer events
-    socket.on('newRound', handleRound);
+    // Start syncing every second
+    clearTimer();
+    sync();
+    intervalRef.current = setInterval(sync, 1000);
+  };
+
+  useEffect(() => {
+    if (!socket) return;
+
+    // Cleanup before re-attaching
+    socket.off('currentRound', handleRound);
+    socket.off('roundCreated', handleRound);
+    socket.off('newCandle');
+    socket.off('latestCandle');
+
+    // Attach handlers
     socket.on('currentRound', handleRound);
+    socket.on('roundCreated', handleRound);
+    socket.on('newCandle', (d) => handleCandleUpdate(d, onCandleUpdate));
+    socket.on('latestCandle', (d) => handleCandleUpdate(d, onCandleUpdate));
 
-    // Handle candle events
+    const requestCurrentRound = () => {
+      console.log('[TIMER] Requesting currentRound');
+      socket.emit('currentRound');
+    };
 
-    //newCandle is the new Candle that is generated every 1 minute
-    socket.on('newCandle', (candleData) => {
-      handleCandleUpdate(candleData, onCandleUpdate);
-    });
+    if (socket.connected) {
+      requestCurrentRound();
+    } else {
+      socket.once('connect', requestCurrentRound);
+    }
 
-    socket.on('latestCandle', (candleData) => {
-      handleCandleUpdate(candleData, onCandleUpdate);
-    });
+    console.log('[TIMER] Subscribed to socket events');
 
     return () => {
-      socket.off('newRound', handleRound);
       socket.off('currentRound', handleRound);
+      socket.off('roundCreated', handleRound);
       socket.off('newCandle');
       socket.off('latestCandle');
       clearTimer();
+      console.log('[TIMER] Cleaned up socket and timer');
     };
-  }, [onTick, onCandleUpdate, socket]);
+  }, [socket, onCandleUpdate]);
 
-  return null; 
+  return null;
 }

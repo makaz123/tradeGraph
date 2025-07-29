@@ -1,4 +1,4 @@
-// services/otp.service.js
+
 const crypto = require("crypto");
 // const redis = require("../config/redis");
 const {redis}=require('../config/redis')

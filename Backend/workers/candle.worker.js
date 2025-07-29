@@ -1,82 +1,64 @@
-require('dotenv').config({ path: __dirname + '/../.env' });
+require("dotenv").config({ path: __dirname + "/../.env" });
 
-const { Worker } = require('bullmq');
-const { generateCandle } = require('../utils/generateCandles.utils');
-const Candle = require('../models/candle.model');
-
-const { connectDb } = require('../config/db');
-const { connection } = require('../config/bullmq');
-const { redis } = require('../config/redis');
+const { Worker } = require("bullmq");
+const Candle = require("../models/candle.model");
+const { connectDb } = require("../config/db");
+const { connection, redis } = require("../config/redis");
+const { popAndResetForming } = require("../services/candleForming.service");
 
 const candleWorker = (io) => {
-  // 1. Connect to MongoDB before starting the BullMQ worker
   connectDb()
-    .then(() => {
-      console.log(' MongoDB connected successfully for candle worker');
-    })
-    .catch((error) => {
-      console.error(` Error connecting to MongoDB: ${error.message}`);
+    .then(() => console.log(" MongoDB connected for candle worker"))
+    .catch((err) => {
+      console.error(" MongoDB connection failed:", err.message);
       process.exit(1);
     });
 
-  // 2. Create a BullMQ Worker to process candle generation jobs
   const worker = new Worker(
-    'candleQueue',
+    "candleQueue",
     async (job) => {
+      if (job.name !== "finalizeCandle") return;
+
       try {
-        if (job.name !== 'generateCandle') return;
+        const candleData = await popAndResetForming();
 
-        // Get previous candle's close price
-        const lastCandle = await Candle.findOne().sort({ createdAt: -1 });
-        const prevClose = lastCandle ? lastCandle.close : 25;
+        if (!candleData || !candleData.open || !candleData.close) {
+          console.warn(" Invalid or missing candle data:", candleData);
+          return;
+        }
 
-        // Generate new candle data
-        const newCandle = generateCandle(prevClose);
-        const candleTime = new Date();
+        // Normalize time to start of minute
+        const now = new Date();
+        now.setSeconds(0, 0);
+        candleData.time = now;
 
-        const candleData = {
-          ...newCandle,
-          time: candleTime,
-        };
-
-        // Store new candle in MongoDB
+        // Save finalized candle to MongoDB
         await Candle.create(candleData);
+        console.log("[candle.worker]  Candle saved to DB:", candleData);
 
-        // Emit candle to all connected clients via socket
-        io.emit('newCandle', candleData);
-        console.log(' Emitted new candle:', candleData);
+        // Emit candle to clients
+        io.of("/public").emit("newCandle", {
+          ...candleData,
+          sentAt: Date.now(),
+        });
 
-        // Save to Redis (latest candle, expires in 5 minutes)
-        await redis.set('latestCandle', JSON.stringify(candleData), 'EX', 60 * 5);
+        const timestampKey = `candle:${now.toISOString()}`;
+        await redis.set(timestampKey, JSON.stringify(candleData), "EX", 3600);
 
-        // Save daily candle list in Redis (expires in 2 days)
-        const redisKey = `candles:${candleTime.toISOString().slice(0, 10)}`;
-        await redis.rpush(redisKey, JSON.stringify(candleData));
-        await redis.expire(redisKey, 2 * 24 * 60 * 60);
-      } catch (error) {
-        console.error(` Error generating candle: ${error.message}`);
+        await redis.set("latestCandle", JSON.stringify(candleData), "EX", 300);
+
+        const dayKey = `candle:daily:${now.toISOString().slice(0, 10)}`;
+        await redis.rpush(dayKey, JSON.stringify(candleData));
+        await redis.expire(dayKey, 2 * 24 * 60 * 60);
+      } catch (err) {
+        console.error(" [candle.worker] Error:", err);
       }
     },
-    { connection }
+    { connection, concurrency: 1 }
   );
 
-  // Optional: Redispatch latest candle on new user connection
-  io.on('connection', async (socket) => {
-    console.log(" New user connected:", socket.id);
-    try {
-      const latestCandle = await redis.get('latestCandle');
-      console.log("The latest candle is",latestCandle);
-      if (latestCandle) {
-        socket.emit('latestCandle', JSON.parse(latestCandle));
-      }
-    } catch (error) {
-      console.error(` Error sending latest candle: ${error?.message}`);
-    }
-  });
-
-  // Global error handling for worker
-  worker.on('error', (err) => {
-    console.error(' Worker error:', err);
+  worker.on("error", (err) => {
+    console.error(" [candle.worker] Worker crashed:", err);
   });
 
   return worker;

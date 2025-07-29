@@ -8,10 +8,12 @@ module.exports.addSocketForUser = async (userId, socketId) => {
 
 //Remove SocketId for a User when disconnected
 module.exports. removeSocketForUser = async (userId, socketId) => {
+
   await redis.srem(`userSockets:${userId}`, socketId);
 };
 
 //Get all socket Ids for a user
 module.exports.getUserSocketIds = async (userId) => {
+  
   return await redis.smembers(`userSockets:${userId}`);
 };

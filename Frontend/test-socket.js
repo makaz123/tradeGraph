@@ -1,23 +1,38 @@
-import {io} from 'socket.io-client';
 
-// Replace this with a valid JWT token from your backend
-const accessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2ODViOTJlMzg5YTAxNjcwNDMwYmQzNTMiLCJpYXQiOjE3NTA4NDUwNjMsImV4cCI6MTc1MDg0ODY2M30.j1DZv5ttdjQ6QAxhlovYdi0nWG2MQS9yYk3KtHod5dI';
+import { io } from 'socket.io-client';
 
-const socket = io('http://localhost:3000/private', {
+
+
+const privateSocket = io('http://localhost:3000/private', {
+  transports: ['websocket'],
   withCredentials: true,
-  extraHeaders: {
-    cookie: `accessToken=${accessToken}`
-  }
+
 });
 
-socket.on('connect', () => {
-  console.log('Connected:', socket.id);
+
+privateSocket.on('connect', () => {
+  console.log(' Connected to private socket:', privateSocket.id);
 });
 
-socket.on('disconnect', () => {
-  console.log('Disconnected');
+privateSocket.on('disconnect', () => {
+  console.log(' Disconnected from private socket');
 });
 
-socket.on('connect_error', (err) => {
-  console.error('Connection error:', err.message);
+privateSocket.on('connect_error', (err) => {
+  console.error(' Connection error (private):', err.message);
 });
+
+//  Custom Event Listeners
+privateSocket.on('betPlaced', (data) => {
+  console.log(' betPlaced event (private):', data);
+});
+
+privateSocket.on('betPlacedGlobal', (data) => {
+  console.log(' betPlacedGlobal (broadcast):', data);
+});
+
+privateSocket.on('betError', (err) => {
+  console.error(' betError event:', err);
+});
+
+export default privateSocket;

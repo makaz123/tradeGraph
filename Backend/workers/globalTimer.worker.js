@@ -1,79 +1,86 @@
 require("dotenv").config();
 const { Worker } = require("bullmq");
-const { globalTimerQueue } = require("../queues/globalTimer.queue");
-const { redis, connection } = require("../config/redis");
+const { connection, redis } = require("../config/redis");
+const { updateFormingCandle } = require("../services/candleForming.service");
+const { determineAdminTarget } = require("../utils/adminProfit.utils"); // Import helper
 
-const CURRENT_ROUND_KEY = "currentRound";
-
-// Accept both io and publicNamespace for flexibility
-const globalTimerWorker = (io, publicNamespace) => {
-  const pubNS = publicNamespace || io.of && io.of('/public') || io;
-
-  // Start a BullMQ worker for processing "tick" jobs
+const globalTimerWorker = (io) => {
   new Worker(
     "globalTimerQueue",
     async (job) => {
-      if (job.name === "tick") {
-        const roundId = `round-${Date.now()}`;
-        const startTime = Date.now();
+      if (job.name !== "tick") return;
 
-        const currentRound = {
-          id: roundId,
-          startTime, 
-          duration: 60,
-          endTime: startTime + 60 * 1000,
-        };
+      // Get Previous Price
+      const last = parseFloat((await redis.get("lastPrice")) || "22000");
+      const startingPrice = parseFloat((await redis.get("StartingPrice")) || last);
 
-        try {
-          await redis.set(
-            CURRENT_ROUND_KEY,
-            JSON.stringify(currentRound),
-            "EX",
-            300 
-          );
-          console.log("Redis SET currentRound:", currentRound);
-        } catch (error) {
-          console.error(" Redis SET Error:", error.message);
+      const mode = await redis.get("adminControlMode");
+      let change = 0;
+
+      // Get admin target and bet totals (we still need this for profit mode)
+      const { targetPrice, result, totalUp, totalDown } = await determineAdminTarget(startingPrice);
+
+      if (mode === "profit" && (totalUp > 0 || totalDown > 0)) { // Check for bets
+        let scaleFactor = parseFloat((await redis.get("adminProfitScaleFactor")) || "0.25");
+        let maxChange = parseFloat((await redis.get("adminProfitMaxChange")) || "15");
+
+        const roundEndTime = parseInt(await redis.get("currentRoundEndTime")) || "0";
+        const now = Date.now();
+
+        const hasBets = totalUp > 0 || totalDown > 0;
+        const timeToEnd = roundEndTime - now;
+
+        let prevChange = parseFloat((await redis.get("prevPriceChange")) || "0");
+
+        // In last 5s, aggressively move price toward target
+        if (hasBets && timeToEnd <= 5000) {
+          console.log("[Admin Profit Mode] Last 5 seconds: using aggressive price control!");
+
+          // Calculate required change to reach target
+          const requiredChange = targetPrice - last;
+          const timeLeft = Math.max(timeToEnd, 1000); // Avoid division by zero
+
+          // More aggressive in final seconds
+          scaleFactor = 0.9;
+          maxChange = Math.abs(requiredChange) * (1000 / timeLeft);
+
+          // Force price movement toward target
+          change = Math.sign(requiredChange) * Math.min(Math.abs(requiredChange), maxChange);
+        } else {
+          // Normal trading - slight bias toward admin profit
+          const randomness = (Math.random() - 0.5) * 2; // -1 to 1
+          const direction = (result === "up") ? 1 : -1; // Bias towards result
+          change = direction * (Math.abs(randomness) * maxChange * scaleFactor);
         }
 
-        const serverTime = Date.now(); // The time on the server when the message is sent
-
-        // Emit the new round to all public clients
-        pubNS.emit("newRound", {
-          ...currentRound,
-          serverTime,
-        });
-
-        console.log(" Emitted newRound (public):", { ...currentRound, serverTime });
-      }
-    },
-    { connection }
-  );
-
-  //  On new public client connection, send them the current round
-  pubNS.on("connection", async (socket) => {
-    console.log(" Public user connected:", socket.id);
-
-    try {
-      const currentRoundData = await redis.get(CURRENT_ROUND_KEY);
-      console.log(" Redis GET currentRound:", currentRoundData);
-
-      if (currentRoundData) {
-        const currentRound = JSON.parse(currentRoundData);
-        const serverTime = Date.now();
-
-        socket.emit("currentRound", {
-          ...currentRound,
-          serverTime,
-        });
-
-        console.log(" Sent currentRound to (public):", socket.id, currentRound);
+        // Smooth transitions
+        change = prevChange * 0.7 + change * 0.3;
+        await redis.set("prevPriceChange", change);
       } else {
-        console.warn(" No current round found in Redis for new public user.");
+        // Random mode - NO admin bias
+        const randomness = (Math.random() - 0.5) * 10; //  between -5 and 5
+        change = randomness;
       }
-    } catch (err) {
-      console.error(" Redis GET Error:", err.message);
+
+      // Limit Price Movement
+      const maxTickChange = 2; // Example: Limit to 2 units per tick
+      change = Math.max(Math.min(change, maxTickChange), -maxTickChange);
+
+      // Final price calculation with bounds
+      const newPrice = parseFloat((last + change).toFixed(2));
+
+      // Update Redis and emit
+      await redis.set("lastPrice", newPrice);
+      await updateFormingCandle(newPrice);
+
+      io.of("/public").emit("priceTick", { price: newPrice });
+    },
+    {
+      connection,
+      concurrency: 1,
     }
+  ).on("failed", (job, err) => {
+    console.error("[globalTimerWorker] ❌ Job failed:", err);
   });
 };
 

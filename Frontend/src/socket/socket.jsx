@@ -26,6 +26,14 @@ const socket = io('http://localhost:3000/public', {
     transports: ['websocket'],
 });
 
+socket.on('connect',()=>{
+    console.log('Connected to the server User socket is is ',socket.id)
+
+})
+socket.on('disconnect',()=>{
+    console.log('Disconnected to the server User socket is is ',socket.id)
+})
+
 export default socket;
 
 

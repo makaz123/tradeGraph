@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState, useCallback, useContext } from 'rea
 import axios from 'axios';
 import { createChart, ColorType, CandlestickSeries } from 'lightweight-charts';
 import GlobalTimer from './GlobalTimer';
-import { SocketContext } from '../context/socketContext';
+import Sidebar from './Sidebar'
+import { usePublicSocket } from '../context/publicSocketContext';
 
 export default function LiveCandlestickChart() {
   const chartContainerRef = useRef();
@@ -16,12 +17,13 @@ export default function LiveCandlestickChart() {
   const [selectedCandle, setSelectedCandle] = useState(null);
   const [globalTimer, setGlobalTimer] = useState(0);
 
-  // Use the context socket (connected to /public)
-  const socket = useContext(SocketContext);
+
+  const socket = usePublicSocket();
 
   // Callback from GlobalTimer component
   const handleTimerUpdate = useCallback((val) => {
     setGlobalTimer(val);
+    console.log('Global Timer updated:',val);
   }, []);
 
   const handleCandleUpdate = useCallback((newCandle) => {
@@ -37,7 +39,7 @@ export default function LiveCandlestickChart() {
     });
   }, []);
 
-  //  Fetch historical candles on mount
+  
   useEffect(() => {
     const fetchHistoricalCandles = async () => {
       try {
@@ -118,7 +120,7 @@ export default function LiveCandlestickChart() {
     };
   }, []);
 
-  //  Update chart data when `candles` state changes
+  //  Update chart data when candles state changes
   useEffect(() => {
     if (candleSeriesRef.current && candles.length) {
       // Remove duplicates by time
@@ -153,6 +155,7 @@ export default function LiveCandlestickChart() {
       };
       handleCandleUpdate(formatted);
       currentPriceRef.current = formatted.close;
+      //hii
     });
 
     return () => {
@@ -162,25 +165,53 @@ export default function LiveCandlestickChart() {
   }, [handleCandleUpdate, socket]);
 
   //  Animate the current price every second
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     const last = candles.at(-1);
+  //     const change = (Math.random() - 0.5) * 0.25;
+  //     const price = parseFloat((currentPriceRef.current + change).toFixed(4));
+  //     currentPriceRef.current = price;
+  //     setLastPrice(price);
+
+  //     const updated = {
+  //       ...last,
+  //       high: Math.max(last.high, price),
+  //       low: Math.min(last.low, price),
+  //       close: price,
+  //     };
+  //     setCandles(prev => [...prev.slice(0, -1), updated]);
+  //   }, 1000);
+
+  //   return () => clearInterval(interval);
+  // }, [candles]);
+
+  //The animation should be come from backend
   useEffect(() => {
-    const interval = setInterval(() => {
-      const last = candles.at(-1);
-      const change = (Math.random() - 0.5) * 0.25;
-      const price = parseFloat((currentPriceRef.current + change).toFixed(4));
-      currentPriceRef.current = price;
-      setLastPrice(price);
+  if (!socket) return;
 
-      const updated = {
-        ...last,
-        high: Math.max(last.high, price),
-        low: Math.min(last.low, price),
-        close: price,
-      };
-      setCandles(prev => [...prev.slice(0, -1), updated]);
-    }, 1000);
+  const handleTick = ({ price }) => {
+    const last = candles.at(-1);
+    if (!last) return;
 
-    return () => clearInterval(interval);
-  }, [candles]);
+    const updated = {
+      ...last,
+      high: Math.max(last.high, price),
+      low: Math.min(last.low, price),
+      close: price,
+    };
+
+    setCandles((prev) => [...prev.slice(0, -1), updated]);
+    currentPriceRef.current = price;
+    setLastPrice(price);
+  };
+
+  socket.on("priceTick", handleTick);
+
+  return () => {
+    socket.off("priceTick", handleTick);
+  };
+}, [candles, socket]);
+
 
   return (
     <div className="flex-1">
@@ -193,6 +224,7 @@ export default function LiveCandlestickChart() {
             </div>
           )}
         </div> */}
+  
         <div style={{ fontSize: 20, color: lastPrice > (candles[candles.length - 2]?.close || 0) ? '#01c301' : '#EF5350' }}>
           ₹ {lastPrice?.toFixed(4) || '---'}
           <div style={{ fontSize: 14, color: 'yellow', marginTop: 5 }}>
@@ -208,7 +240,35 @@ export default function LiveCandlestickChart() {
         borderRadius: '4px',
       }} />
 
+      {/* OHLC Tooltip */}
+      {selectedCandle && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 250,
+            top: 120,
+            background: 'rgba(247, 45, 0, 0.95)',
+            color: '#fff',
+            borderRadius: 10,
+            padding: '14px 22px',
+            boxShadow: '0 2px 12px #000a',
+            fontSize: 18,
+            fontWeight: 500,
+            zIndex: 10,
+            pointerEvents: 'none'
+          }}
+        >
+          <div>Open: <b>{selectedCandle.open?.toFixed(5)}</b></div>
+          <div>High: <b>{selectedCandle.high?.toFixed(5)}</b></div>
+          <div>Low: <b>{selectedCandle.low?.toFixed(5)}</b></div>
+          <div>Close: <b>{selectedCandle.close?.toFixed(5)}</b></div>
+        </div>
+      )}
+
+
       <GlobalTimer onTick={handleTimerUpdate} onCandleUpdate={handleCandleUpdate} />
+      <Sidebar/>
+    
     </div>
   );
 }

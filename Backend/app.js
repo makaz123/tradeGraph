@@ -15,9 +15,11 @@ const errorHandler = require('./middlewares/error.middleware');
 const userRoutes=require('./routes/user.routes');
 const otpRoutes=require('./routes/otp.routes')
 const candleRoutes=require('./routes/candle.routes')
+const betRoutes=require('./routes/bet.routes')
 const { generalApiLimiter } = require('./middlewares/rateLimiter');
+const adminRoutes=require('./routes/admin.routes')
 
-// Connect to database
+
 connectDb();
 
 // Allowed CORS origins
@@ -50,13 +52,17 @@ app.use(cors({
         }
     },
     credentials: true, // Allow cookies and auth headers
+    allowedHeaders: ['Authorization', 'Content-Type'],
 }));
 
 //Routes
 app.use('/users',userRoutes)
 app.use('/otp',otpRoutes)
 app.use('/candles',candleRoutes);
+app.use('/bets',betRoutes);
 
+//AdminRoutes
+app.use('/admin',adminRoutes)
 
 
 

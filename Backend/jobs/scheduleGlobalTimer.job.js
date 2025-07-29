@@ -1,5 +1,3 @@
-//This job schedules a global timer that runs every minute
-
 
 
 const { globalTimerQueue } = require('../queues/globalTimer.queue');
@@ -10,10 +8,16 @@ const scheduleGlobalTimer = async () => {
     {},
     {
       repeat: {
-        every: 60 * 1000, // every 60 seconds
+        every: 2000, 
+      },
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 5000, 
       },
       removeOnComplete: true,
       removeOnFail: true,
+      jobId: 'global-price-tick', 
     }
   );
 };

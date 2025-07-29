@@ -29,6 +29,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.15.1",
     "morgan": "^1.10.0",
+    "perf_hooks": "^0.0.1",
     "socket.io": "^4.8.1",
     "xss": "^1.0.15",
     "xss-clean": "^0.1.4"

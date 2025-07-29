@@ -1,9 +1,33 @@
-const User = require('../models/user.model');
-const AppError = require('../utils/error.utils');
+const User = require("../models/user.model");
+const AppError = require("../utils/error.utils");
 
-module.exports.userRegisterService = async ({ phoneNumber, password, referredBy }) => {
-  if (!phoneNumber || !password || !referredBy) {
-    throw new AppError("All fields are required in user registration", 400);
+//   if (!phoneNumber || !password || !referredBy) {
+//     throw new AppError("All fields are required in user registration", 400);
+//   }
+
+//   const existingUser = await User.findOne({ phoneNumber });
+//   if (existingUser) {
+//     throw new AppError("User already exists", 409);
+//   }
+
+//   const referringUser = await User.findOne({ referralCode: referredBy });
+//   if (!referringUser) {
+//     throw new AppError("The referral code is not valid or user not found", 404);
+//   }
+
+//   const newUser = new User({ phoneNumber, password, referredBy });
+//   newUser.referralCode = newUser.generateReferralCode();
+//   await newUser.save();
+//   return newUser;
+// };
+
+module.exports.userRegisterService = async ({
+  phoneNumber,
+  password,
+  referredBy,
+}) => {
+  if (!phoneNumber || !password) {
+    throw new AppError("Phone number and password are required", 400);
   }
 
   const existingUser = await User.findOne({ phoneNumber });
@@ -11,13 +35,20 @@ module.exports.userRegisterService = async ({ phoneNumber, password, referredBy 
     throw new AppError("User already exists", 409);
   }
 
-  const referringUser = await User.findOne({ referralCode: referredBy });
-  if (!referringUser) {
-    throw new AppError("The referral code is not valid or user not found", 404);
+  let referringUser = null;
+  if (referredBy) {
+    referringUser = await User.findOne({ referralCode: referredBy });
+    if (!referringUser) {
+      throw new AppError("The referral code is not valid", 404);
+    }
   }
 
-  const newUser = new User({ phoneNumber, password, referredBy });
+  const newUser = new User({ phoneNumber, password });
+  if (referredBy) {
+    newUser.referredBy = referredBy;
+  }
   newUser.referralCode = newUser.generateReferralCode();
+
   await newUser.save();
   return newUser;
 };
@@ -42,6 +73,3 @@ module.exports.userLoginService = async ({ phoneNumber, password }) => {
 
   return { user, accessToken, refreshToken };
 };
-
-
-

@@ -1,21 +1,31 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/user.model');
+const jwt = require("jsonwebtoken");
+const User = require("../models/user.model");
+const Admin=require('../models/admin.model')
 
 module.exports.authUser = async (req, res, next) => {
   try {
-    const accessToken = req.cookies?.accessToken || req.headers.authorization?.split(' ')[1];
+    const accessToken =
+      req.cookies?.accessToken || req.headers.authorization?.split(" ")[1];
 
-    if (!accessToken) return res.status(401).json({ message: 'Unauthorized' });
+    if (!accessToken) return res.status(401).json({ message: "Unauthorized" });
 
     const decoded = jwt.verify(accessToken, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
+    console.log("The decoded token is", decoded);
+    let user;
 
-    if (!user) return res.status(401).json({ message: 'User not found' });
+    if (decoded.role === "admin") {
+      user = await Admin.findById(decoded.id);
+    } else {
+      user = await User.findById(decoded.id);
+    }
+
+    if (!user) return res.status(401).json({ message: "User not found" });
 
     req.user = user;
-    
+    req.user.role = decoded.role;
+
     next();
   } catch (err) {
-    return res.status(401).json({ message: 'Access Token Expired or Invalid' });
+    return res.status(401).json({ message: "Access Token Expired or Invalid" });
   }
 };

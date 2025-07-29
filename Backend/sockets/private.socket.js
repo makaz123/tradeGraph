@@ -1,24 +1,14 @@
-const {
-  addSocketForUser,
-  removeSocketForUser,
-  getUserSocketIds,
-} = require('../utils/socketMap.utils');
+const handleBetSocket = require('./bet.socket');
 
-module.exports = (privateNamespace) => {
-  privateNamespace.on('connection', async (socket) => {
-    const userId = socket.userId;
-    const socketId = socket.id;
-    if (!userId) return socket.disconnect(true);
+module.exports = async (socket) => {
 
-    await addSocketForUser(userId, socketId);
-    console.log('Private client connected:', userId, socketId);
+  console.log('[Private] Authenticated socket for user:', socket.userId);
 
-    // Register user-specific event handlers (bets, notifications, etc.)
-    
+  // Register handlers
+  handleBetSocket(socket);
 
+  //
 
-    socket.on('disconnect', async () => {
-      await removeSocketForUser(userId, socketId);
-    });
-  });
-}; 
+  // Add more private event listeners here
+  // socket.on('userNotification', handler);
+};

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
+const { body } = require('express-validator');
 const userController = require('../controllers/user.controller')
 const authMiddleware = require('../middlewares/auth.middleware')
 const { sensitiveApiLimiter, generalApiLimiter } = require('../middlewares/rateLimiter')
@@ -31,12 +31,12 @@ router.post('/register', sensitiveApiLimiter, [
 ], handleValidationErrors, userController.userRegister);
 
 
-//Refresh Token
+
 router.post('/refresh-token', generalApiLimiter, userController.refreshToken)
 
 
 
-//Login User
+
 router.post('/login', sensitiveApiLimiter, [
     body('phoneNumber').notEmpty().withMessage('Phone Number is required').trim().toLowerCase(),
     body('password').notEmpty().withMessage('Password is required').isLength(6).withMessage('Password must be atleast 6 characters long')
@@ -44,7 +44,7 @@ router.post('/login', sensitiveApiLimiter, [
 ], handleValidationErrors, userController.userLogin)
 
 
-//Profile
+
 router.get('/profile', generalApiLimiter, authMiddleware.authUser, userController.userProfile)
 
 

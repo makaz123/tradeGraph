@@ -1,22 +1,28 @@
 // bet.job.js
 
 // 1️ Import the Queue
-const betQueue = require('../queues/bet.queue');
+const {betQueue} = require('../queues/bet.queue');
 
-// 2 Create a job that adds a new task to the queue
-const betJob = async (data) => {
-    //  Add a job to the queue with the name 'placeBetJob'
-    //The data parameter contains the bet information 
-    //This data is generated from the frontend when a user places a bet 
+// 2 Create a job that adds a new task to the queue and this function will be called by controllers
+//data is coming from the controller
 
-    await betQueue.add('placeBetJob', data);
-    //This queue will only have two things ?? only the job name and the data that we are passing to the job ?
-    //Yes, that's correct! The job name is 'placeBetJob' and the data is the bet information from the frontend.
+const addjobToBetQueue =async(data)=>{
+    await betQueue.add('betJob',data,{
+        removeOnComplete:true,
+        attempts:3,
+        backoff: {
+            type: 'exponential', 
+            delay: 5000         
+        }
 
-};
+    })
+
+}
+module.exports={addjobToBetQueue};
 
 
-module.exports = { betJob };
+
+
 
 
 

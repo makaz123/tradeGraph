@@ -1,42 +1,84 @@
-const express = require('express');
-const http = require('http');
+
+require('dotenv').config();
+
+const http= require('http');
 const { Server } = require('socket.io');
+const app= require('./app');
 
+// Infrastructure
+const { redis }= require('./config/redis.js');
+
+
+// Job schedulers (run once at boot)
 const { scheduleGlobalTimer } = require('./jobs/scheduleGlobalTimer.job');
+const { candleJob }= require('./jobs/candle.job');
+const { roundJob }= require('./jobs/round.job');
+const { addjobToBetQueue }= require('./jobs/bet.job');
+const {addResultJob}=require('./jobs/result.job.js')
+
+// Workers (long‑running consumers)
 const { globalTimerWorker } = require('./workers/globalTimer.worker');
-const { candleJob } = require('./jobs/candle.job');
-const { candleWorker } = require('./workers/candle.worker');
+const { candleWorker }= require('./workers/candle.worker');
+const { roundWorker }= require('./workers/round.worker');
+const { betWorker }= require('./workers/bet.worker');
+const {resultWorker}=require('./workers/result.worker.js')
 
-const registerNamespaces = require('./sockets/index');
-const app = require('./app');
 
-// Create HTTP server and bind Socket.IO
-const server = http.createServer(app);
+// Socket namespaces
+const registerNamespaces = require('./sockets/SocketHandler.js');
 
-//Powerhouse for real-time communication
-const io = new Server(server, {
-  cors: {
-    origin: 'http://localhost:5173', // Your frontend URL
-    credentials: true                // Allow cookie to be sent
+(async () => {
+  try {
+   
+    //Infrastructue check
+    await redis.ping();
+    console.log(' Redis connected');
+ 
+
+    // Schedule BullMQ repeatble jobs
+    await Promise.all([
+      scheduleGlobalTimer(),// 2‑second price‑tick job
+      candleJob(),// 60‑second candle‑finaliser job
+      roundJob(),// betting‑round scheduler
+      addjobToBetQueue(),// seed bet‑processing queue
+      addResultJob()//Send result job to queue
+    ]);
+
+    //  HTTP And Socket Server
+    const server = http.createServer(app);
+    const io = new Server(server, {
+      cors: { origin: 'http://localhost:5173', credentials: true },
+    });
+
+    // NameSpace and Worker
+    registerNamespaces(io);
+ 
+    globalTimerWorker(io);
+   
+    candleWorker(io);
+    roundWorker(io);
+    betWorker(io);
+     resultWorker(io);
+
+
+    const PORT = process.env.PORT || 3000;
+    server.listen(PORT, () =>
+      console.log(` Server & Socket.IO running on port ${PORT}`)
+    );
+
+
+    ['SIGINT', 'SIGTERM'].forEach(sig =>
+      process.on(sig, async () => {
+        console.log('\n  Shutting down gracefully…');
+        await Promise.allSettled([
+          io.close(),      // stop socket server
+          redis.quit(),    // close Redis connection
+        ]);
+        process.exit(0);
+      })
+    );
+  } catch (err) {
+    console.error('Boot failed:', err);
+    process.exit(1);
   }
-});
-
-// Register all namespaces and their handlers
-registerNamespaces(io);
-
-// Start the global timer worker and emit to the public namespace
-const publicNamespace = io.of('/public');
-globalTimerWorker(io, publicNamespace);
-
-//  Start all workers that need Socket.IO
-candleWorker(io);
-
-//  Schedule jobs
-scheduleGlobalTimer();
-candleJob();
-
-const PORT = process.env.PORT || 3000;
-
-server.listen(PORT, () => {
-  console.log(` Server is running on port ${PORT}`);
-});
+})();

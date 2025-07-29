@@ -1,26 +1,38 @@
-import React from 'react'
-import "./App.css"
-import LiveCandlestickChart from './components/Graph';
-import Header from './components/Header';
-import Navbar from './components/Navbar';
-import Sidebar from './components/Sidebar';
-import {SocketProvider} from './context/socketContext';
+import React from "react";
+import "./App.css";
+import { Routes, Route, Navigate } from "react-router-dom";
+
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import PublicSocketProvider from "./context/publicSocketContext";
+import PrivateSocketProvider from "./context/privateSocketContext";
+
+import UserAuth from "./pages/userAuth";
 
 const App = () => {
   return (
-    <div className='flex'>
-      <SocketProvider>
-      <Navbar />
-      <div className='flex-1'>
-        <Header/>
-        <div className='flex bg-[#1c1f2d] p-2 h-[calc(100vh-70px)]'>
-          <LiveCandlestickChart/>
-          <Sidebar/>
-        </div>
-      </div>
-      </SocketProvider>
-    </div>
-  )
-}
+    <>
+      <ToastContainer position="top-center" autoClose={5000} />
+      <PublicSocketProvider>
+        <PrivateSocketProvider>
+        <Routes>
+          <Route
+            path="/Home"
+            element={<Navigate to="/signup/modal" replace />}
+          />
 
-export default App
+          <Route path="*" element={<UserAuth />} />
+
+          <Route path="/trade" element={<Home />} />
+        </Routes>
+        </PrivateSocketProvider>
+      </PublicSocketProvider>
+    </>
+  );
+};
+
+export default App;
