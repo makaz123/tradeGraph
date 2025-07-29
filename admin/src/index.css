@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+.mainContent{
+    box-shadow: rgba(0, 0, 0, 30%) 0px 0px 8px;
+    position: relative;
+    z-index: 9;
+}
+.boxShadow{
+    box-shadow: rgba(0, 0, 0, 10%) 0px 3px 8px;
+}
+.mainContent::before{
+    content: "";
+    background:#ffffffb1;
+    height: 100%;
+    width: 100%;
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -9;
+}
+
+.hiddenScrollBar::-webkit-scrollbar{
+    display: none;
+}
+
+
+.tableSection .mainContent{
+    width: 100%;
+    display: block;
+}
+.tableSection .mainContent tr{
+    width: 100%;
+    display: block;
+}
+
+.tableSection tr:nth-child(1){
+    background: rgba(224, 224, 224, 0.216)!important;
+}
+.tableSection tr:nth-child(odd){
+    background: rgba(255, 1, 1, 0.037);
+}
