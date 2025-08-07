@@ -1,5 +1,6 @@
 import Swal from 'sweetalert2';
-import { useState } from 'react';
+import { useState , useEffect} from 'react';
+import axios from 'axios';
 
 const data=[
   {
@@ -109,11 +110,18 @@ const Dashboard = () => {
     const [changeMode,setChangeMode]=useState(true);
     const [page, setPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState("");
+
+    const [history, setHistory] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+
     const filteredData = data.filter((item) =>
         Object.values(item).some((value) =>
             String(value).toLowerCase().includes(searchQuery.toLowerCase())
         )
     );
+
+
     const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
     const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const handleModeChange = (mode) => {
@@ -126,6 +134,54 @@ const Dashboard = () => {
         });
     };
 
+
+
+useEffect(() => {
+  const fetchHistories = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("No token found in localStorage");
+      }
+
+      const [upRes, downRes , allRes] = await Promise.all([
+        axios.get(`${import.meta.env.VITE_BASE_URL}/admin/up-history`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        axios.get(`${import.meta.env.VITE_BASE_URL}/admin/down-history`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        axios.get(`${import.meta.env.VITE_BASE_URL}/admin/pending-bets`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      ]);
+
+      // Combine or structure the data as needed
+      setHistory({
+        up: upRes.data,
+        down: downRes.data,
+        all: allRes.data,
+        totalAmount: (upRes.data?.totalUpAmount || 0) + (downRes.data?.totalDownAmount || 0),
+      });
+
+    } catch (error) {
+      console.error("❌ API Fetch Error:", error);
+      Swal.fire({
+        title: "Error",
+        text: "Failed to fetch history. Check console for details.",
+        icon: "error",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchHistories();
+}, []);
+
+    if (loading) return <div className="p-4 text-white">Loading...</div>;
+
     return (
          <>
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8">
@@ -135,26 +191,26 @@ const Dashboard = () => {
                 </div>
                 <div className="flex flex-col sm:flex-row mt-3 lg:mt-0 gap-2 h-fit items-center justify-end">
                     <input type="text" className="border border-[#9c9c9c] py-2 rounded-md px-2 outline-[#511d1d]" placeholder="Enter Trade Result" value={searchQuery}
-  onChange={(e) => {
-    setSearchQuery(e.target.value);
-    setPage(1);
-  }}/>
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}/>
                     <button className="bg-gradient-to-r from-[#511d1d] to-violet-950 px-6 py-2 text-white rounded-md font-medium w-full" >Submit</button>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6  mb-8 text-white">
                 <div className="bg-gradient-to-r from-[#511d1d] to-violet-950 p-5 rounded-md grid gap-2">
-                    <span>UP BETS</span>
-                    <div className="text-2xl font-medium">₹0</div>
+                    <div>UP BETS <span className='text-red-400 bg-white font-semibold text-md px-2 pb-1 pt-0.5 rounded-sm leading-none inline-flex ml-2'>{history?.up?.totalBets || 0}</span></div>
+                    <div className="text-2xl font-medium">₹{history?.up?.totalUpAmount || 0}</div>
                 </div>
                 <div className="bg-gradient-to-r from-[#511d1d] to-violet-950 p-5 rounded-md grid gap-2">
-                    <span>UP BETS</span>
-                    <div className="text-2xl font-medium">₹0</div>
+                    <div>DOWN BETS <span className='text-red-400 bg-white font-semibold text-md px-2 pb-1 pt-0.5 rounded-sm leading-none inline-flex ml-2'>{history?.down?.totalBets || 0}</span></div>
+                    <div className="text-2xl font-medium">₹{history?.down?.totalDownAmount || 0}</div>
                 </div>
                 <div className="bg-gradient-to-r from-[#511d1d] to-violet-950 p-5 rounded-md grid gap-2">
-                    <span>UP BETS</span>
-                    <div className="text-2xl font-medium">₹0</div>
+                    <div>ALL BETS <span className='text-red-400 bg-white font-semibold text-md px-2 pb-1 pt-0.5 rounded-sm leading-none inline-flex ml-2'>{history?.all?.totalBets || 0}</span></div>
+                    <div className="text-2xl foant-medium">₹{history?.totalAmount || 0}</div>
                 </div>
                 <div className="flex gap-2">
                     <div className={` rounded-4xl w-18 h-10 flex items-center relative ${changeMode ? 'bg-[#656565]' : 'bg-[#511d1d]'}`} 

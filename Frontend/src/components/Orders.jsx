@@ -1,7 +1,8 @@
 import icons from "./icons"
 const Order = () => {
     return (
-        <div className="flex justify-between text-sm font-bold border-b-1 border-gray-600 py-3">
+        <div className="flex justify-between text-sm font-bold border-b-1 border-gray-600 p-3">
+        
             <div className="flex flex-col gap-1">
                 <div className="text-gray-400">SJJRBVU549U</div>
                 <div className="items-center flex gap-1">

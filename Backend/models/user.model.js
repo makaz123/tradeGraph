@@ -59,7 +59,7 @@ userSchema.methods.comparePassword = async function (password) {
 
 //Access Token for 15 minutes
 userSchema.methods.generateAccessToken = function () {
-    return jwt.sign({ id: this._id }, process.env.JWT_SECRET, { expiresIn: '15m' })
+    return jwt.sign({ id: this._id }, process.env.JWT_SECRET, { expiresIn: '120m' })
 }
 
 

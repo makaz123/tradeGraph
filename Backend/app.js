@@ -39,15 +39,19 @@ app.use(generalApiLimiter);
 app.use(cors({
     origin: function (origin, callback) {
         // Allow Postman, curl, or same-origin (no origin)
+            console.log('Origin:', origin);
         if (!origin) {
             callback(null, true);
+                       console.log('No origin (e.g. Postman) - allowing');
             return;
         }
 
         // Check if origin is in the allowed list
         if (allowedOrigins.includes(origin)) {
+            console.log('Allowed origin:', origin);
             callback(null, true);
         } else {
+                  console.warn('Blocked by CORS:', origin);
             callback(new Error('Not allowed by CORS'));
         }
     },

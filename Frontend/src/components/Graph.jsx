@@ -68,7 +68,6 @@ export default function LiveCandlestickChart() {
   useEffect(() => {
     const chart = createChart(chartContainerRef.current, {
       width: chartContainerRef.current.clientWidth,
-      height: 500,
       layout: {
         background: { type: ColorType.Solid, color: '#1c1f2d' },
         textColor: '#fff',
@@ -214,7 +213,8 @@ export default function LiveCandlestickChart() {
 
 
   return (
-    <div className="flex-1">
+    <>
+    <div className="flex flex-1 flex-col">
       <div style={{ display: 'flex', justifyContent: 'space-between', color: '#fff', marginBottom: 10 }}>
         {/* <div>
           <h2>Live Trading Chart</h2>
@@ -225,7 +225,7 @@ export default function LiveCandlestickChart() {
           )}
         </div> */}
   
-        <div style={{ fontSize: 20, color: lastPrice > (candles[candles.length - 2]?.close || 0) ? '#01c301' : '#EF5350' }}>
+        <div style={{ fontSize: 20, color: lastPrice > (candles[candles.length - 2]?.close || 0) ? '#01c301' : '#ffff' }}>
           ₹ {lastPrice?.toFixed(4) || '---'}
           <div style={{ fontSize: 14, color: 'yellow', marginTop: 5 }}>
             Timer: 00:{globalTimer.toString().padStart(2, '0')}
@@ -233,42 +233,46 @@ export default function LiveCandlestickChart() {
         </div>
       </div>
 
-      <div ref={chartContainerRef} style={{
+      <div ref={chartContainerRef} className='h-100 lg:flex-1 relative' style={{
         width: '100%',
-        height: 'calc(100vh - 220px)',
         border: '1px solid #2A2E39',
         borderRadius: '4px',
       }} />
 
       {/* OHLC Tooltip */}
       {selectedCandle && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 250,
-            top: 120,
-            background: 'rgba(247, 45, 0, 0.95)',
-            color: '#fff',
-            borderRadius: 10,
-            padding: '14px 22px',
-            boxShadow: '0 2px 12px #000a',
-            fontSize: 18,
-            fontWeight: 500,
-            zIndex: 10,
-            pointerEvents: 'none'
-          }}
+        <div className='
+          flex 
+          flex-col 
+          gap-1 
+          absolute 
+          left-[20px] 
+          top-[100px]
+          md:left-[250px] 
+          md:top-[100px]
+          bg-[rgb(35_40_65_/_65%)]
+          border border-[rgb(255_244_244_/_15%)]
+          text-white
+          rounded-[10px]
+          px-[15px] py-[10px]
+          shadow-[0_2px_12px_#000a]
+          text-[12px] font-medium
+          z-10
+          pointer-events-none'
         >
-          <div>Open: <b>{selectedCandle.open?.toFixed(5)}</b></div>
-          <div>High: <b>{selectedCandle.high?.toFixed(5)}</b></div>
-          <div>Low: <b>{selectedCandle.low?.toFixed(5)}</b></div>
-          <div>Close: <b>{selectedCandle.close?.toFixed(5)}</b></div>
+          <div>Open: <b className='text-amber-400'>{selectedCandle.open?.toFixed(5)}</b></div>
+          <div>High: <b className='text-amber-500'>{selectedCandle.high?.toFixed(5)}</b></div>
+          <div>Low: <b className='text-blue-400'>{selectedCandle.low?.toFixed(5)}</b></div>
+          <div>Close: <b className='text-red-400'>{selectedCandle.close?.toFixed(5)}</b></div>
         </div>
       )}
 
 
       <GlobalTimer onTick={handleTimerUpdate} onCandleUpdate={handleCandleUpdate} />
-      <Sidebar/>
+      
     
     </div>
+    <Sidebar/>
+    </>
   );
 }

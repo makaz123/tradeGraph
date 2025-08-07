@@ -65,7 +65,7 @@ const betSlice = createSlice({
   
     },
 
-    //Action to update the bet result in the addBet state
+//Action to update the bet result in the addBet state
 //   updateBetResult: (state, action) => {
 //   const updatedResult = action.payload;
 //   // console.log('To check the updatedResult',updatedResult)
@@ -85,6 +85,7 @@ const betSlice = createSlice({
 //     };
 //   }
 // }
+
 updateBetResult: (state, action) => {
   const updated = state.bets.find(b => b.betId === action.payload.betId);
   if (!updated) {

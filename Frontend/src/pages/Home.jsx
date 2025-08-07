@@ -1,9 +1,8 @@
-import React, {  useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import LiveCandlestickChart from "../components/Graph";
 import Header from "../components/Header";
-import Navbar from "../components/Navbar";
+import {Navbar,MobNav} from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
@@ -12,7 +11,15 @@ import { useDispatch, useSelector } from "react-redux";
 import useBetSocket from "../hooks/useBetSocket";
 
 const Home = () => {
-  const dispatch = useDispatch();
+
+  const [media, setMedia] = useState(true);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      setMedia(false);
+    }
+  }, []);
+
+  // const dispatch = useDispatch();
 
   useBetSocket()
   // const { liveRoundInfo } = useSelector((state) => state.bet);
@@ -30,16 +37,20 @@ const Home = () => {
   // }, [liveRoundInfo]);
 
   return (
+    <>
+    <ToastContainer />
     <div className="flex min-h-screen">
-      <ToastContainer />
-      <Navbar />
+      
+      {media ?  <Navbar /> : <MobNav/>}
+      
       <div className="flex-1 flex flex-col">
-        <Header />
-        <div className="bg-[#1c1f2d] p-2 h-[calc(100vh-70px)]">
+        <Header/>
+        <div className="bg-[#1c1f2d] px-3 h-[calc(100vh-70px)] lg:flex overflow-y-auto scrollbar-w">
           <LiveCandlestickChart />
         </div>
       </div>
     </div>
+    </>
   );
 };
 

@@ -1,7 +1,7 @@
 // src/components/icons.jsx
-import { GiHamburgerMenu } from "react-icons/gi";
+import { GiHamburgerMenu, GiSpeaker } from "react-icons/gi";
 import { AiFillPicture } from "react-icons/ai";
-import { MdOutlineSupportAgent } from "react-icons/md";
+import { MdOutlineSupportAgent, MdOutlineZoomOutMap } from "react-icons/md";
 import {
   FaUser,
   FaRegBell,
@@ -16,9 +16,11 @@ import { IoTrophy } from "react-icons/io5";
 import { FaCoins, FaAngleDown } from "react-icons/fa6";
 import { RxHamburgerMenu } from "react-icons/rx";
 import { HiMiniRocketLaunch, HiAcademicCap } from "react-icons/hi2";
-import { TbSwitch2, TbPasswordUser } from "react-icons/tb";
+import { TbSwitch2, TbPasswordUser, TbHelpTriangleFilled } from "react-icons/tb";
 import { IoMdArrowRoundForward, IoMdTime } from "react-icons/io";
 import { BsPhoneFill } from "react-icons/bs";
+import { RiSettings3Fill } from "react-icons/ri";
+import { ImArrowLeft } from "react-icons/im";
 
 const icons = {
   GiHamburgerMenu,
@@ -43,6 +45,11 @@ const icons = {
   IoMdArrowRoundForward, 
   IoMdTime,
   BsPhoneFill,
+  TbHelpTriangleFilled,
+  GiSpeaker,
+  RiSettings3Fill,
+  ImArrowLeft,
+  MdOutlineZoomOutMap
 };
 
 export default icons;

@@ -2,6 +2,7 @@ import React from "react";
 import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
 
+
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -14,6 +15,8 @@ import PrivateSocketProvider from "./context/privateSocketContext";
 import UserAuth from "./pages/userAuth";
 
 const App = () => {
+
+
   return (
     <>
       <ToastContainer position="top-center" autoClose={5000} />
