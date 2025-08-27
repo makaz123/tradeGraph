@@ -1,7 +1,7 @@
 // src/components/icons.jsx
 import { GiHamburgerMenu, GiSpeaker } from "react-icons/gi";
-import { AiFillPicture } from "react-icons/ai";
-import { MdOutlineSupportAgent, MdOutlineZoomOutMap } from "react-icons/md";
+import { AiFillPicture, AiOutlineClose } from "react-icons/ai";
+import { MdDeleteForever, MdOutlineSupportAgent, MdOutlineZoomOutMap } from "react-icons/md";
 import {
   FaUser,
   FaRegBell,
@@ -11,16 +11,19 @@ import {
   FaEyeSlash,
   FaArrowUp,
   FaArrowDown,
+  FaTelegramPlane,
+  FaGraduationCap,
 } from "react-icons/fa";
 import { IoTrophy } from "react-icons/io5";
-import { FaCoins, FaAngleDown } from "react-icons/fa6";
+import { FaCoins, FaAngleDown, FaCircleQuestion } from "react-icons/fa6";
 import { RxHamburgerMenu } from "react-icons/rx";
-import { HiMiniRocketLaunch, HiAcademicCap } from "react-icons/hi2";
+import { HiMiniRocketLaunch, HiAcademicCap, HiSpeakerXMark, HiSpeakerWave, HiMiniSquares2X2 } from "react-icons/hi2";
 import { TbSwitch2, TbPasswordUser, TbHelpTriangleFilled } from "react-icons/tb";
-import { IoMdArrowRoundForward, IoMdTime } from "react-icons/io";
+import { IoMdArrowRoundForward, IoMdClose, IoMdTime } from "react-icons/io";
 import { BsPhoneFill } from "react-icons/bs";
 import { RiSettings3Fill } from "react-icons/ri";
 import { ImArrowLeft } from "react-icons/im";
+import { BiSupport } from "react-icons/bi";
 
 const icons = {
   GiHamburgerMenu,
@@ -49,7 +52,18 @@ const icons = {
   GiSpeaker,
   RiSettings3Fill,
   ImArrowLeft,
-  MdOutlineZoomOutMap
+  MdOutlineZoomOutMap,
+  FaTelegramPlane,
+  AiOutlineClose,
+  HiSpeakerXMark,
+  HiSpeakerWave,
+  IoMdClose,
+  HiMiniSquares2X2,
+  FaGraduationCap,
+  BiSupport,
+  FaCircleQuestion,
+  MdDeleteForever,
+  AiFillPicture
 };
 
 export default icons;

@@ -7,8 +7,15 @@ export default function useRoundListener() {
   const socket = usePublicSocket();
   const shownRoundIds = useRef(new Set());
 
+
+
+
   const showToast = useCallback((roundId, label) => {
     if (document.visibilityState !== 'visible') return; 
+
+
+ 
+
     toast.info(`${label} #${roundId}`, { toastId: roundId });
   }, []);
 

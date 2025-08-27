@@ -10,7 +10,6 @@ const UserAuth = () => {
   const navigate = useNavigate();
 
   const handleAuthSuccess = () => {
-   
     navigate("/trade");
   };
 

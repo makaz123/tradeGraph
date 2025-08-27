@@ -69,7 +69,8 @@ export default function LiveCandlestickChart() {
     const chart = createChart(chartContainerRef.current, {
       width: chartContainerRef.current.clientWidth,
       layout: {
-        background: { type: ColorType.Solid, color: '#1c1f2d' },
+        // background: { type: ColorType.Solid, color: '#1c1f2d' },
+        background: { type: ColorType.Solid, color: 'transparent' },
         textColor: '#fff',
       },
       grid: {
@@ -163,27 +164,6 @@ export default function LiveCandlestickChart() {
     };
   }, [handleCandleUpdate, socket]);
 
-  //  Animate the current price every second
-  // useEffect(() => {
-  //   const interval = setInterval(() => {
-  //     const last = candles.at(-1);
-  //     const change = (Math.random() - 0.5) * 0.25;
-  //     const price = parseFloat((currentPriceRef.current + change).toFixed(4));
-  //     currentPriceRef.current = price;
-  //     setLastPrice(price);
-
-  //     const updated = {
-  //       ...last,
-  //       high: Math.max(last.high, price),
-  //       low: Math.min(last.low, price),
-  //       close: price,
-  //     };
-  //     setCandles(prev => [...prev.slice(0, -1), updated]);
-  //   }, 1000);
-
-  //   return () => clearInterval(interval);
-  // }, [candles]);
-
   //The animation should be come from backend
   useEffect(() => {
   if (!socket) return;
@@ -212,10 +192,40 @@ export default function LiveCandlestickChart() {
 }, [candles, socket]);
 
 
+const [bgImage, setBgImage] = useState(localStorage.getItem("uploadedBg") || "");
+
+useEffect(() => {
+  const updateImage = () => {
+    const storedImage = localStorage.getItem("uploadedBg");
+    setBgImage(storedImage || "");
+  };
+
+  // Listen for both storage (cross-tab) and custom event (same tab)
+  window.addEventListener("storage", updateImage);
+  window.addEventListener("bgImageUpdated", updateImage);
+
+  return () => {
+    window.removeEventListener("storage", updateImage);
+    window.removeEventListener("bgImageUpdated", updateImage);
+  };
+}, []);
+
+
   return (
+    
     <>
-    <div className="flex flex-1 flex-col">
-      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#fff', marginBottom: 10 }}>
+    <style>
+      {`
+        div[style*="--before-bg"]::before {
+          background-image: var(--before-bg);
+        }
+      `}
+    </style>
+    <div
+      className={`flex flex-1 flex-col relative before:content-[''] before:absolute before:top-0 before:left-0 before:w-full before:h-full before:bg-no-repeat before:bg-center before:bg-cover before:z-[1]`}
+      style={{ "--before-bg": `url(${bgImage})` }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#fff', marginBottom: 10 }} className='z-10'>
         {/* <div>
           <h2>Live Trading Chart</h2>
           {selectedCandle && (
@@ -242,23 +252,7 @@ export default function LiveCandlestickChart() {
       {/* OHLC Tooltip */}
       {selectedCandle && (
         <div className='
-          flex 
-          flex-col 
-          gap-1 
-          absolute 
-          left-[20px] 
-          top-[100px]
-          md:left-[250px] 
-          md:top-[100px]
-          bg-[rgb(35_40_65_/_65%)]
-          border border-[rgb(255_244_244_/_15%)]
-          text-white
-          rounded-[10px]
-          px-[15px] py-[10px]
-          shadow-[0_2px_12px_#000a]
-          text-[12px] font-medium
-          z-10
-          pointer-events-none'
+          flex flex-col gap-1 absolute left-[20px] top-[100px] md:left-[250px] md:top-[100px] bg-[rgb(35_40_65_/_65%)] border border-[rgb(255_244_244_/_15%)] text-white rounded-[10px] px-[15px] py-[10px] shadow-[0_2px_12px_#000a] text-[12px] font-medium z-10 pointer-events-none'
         >
           <div>Open: <b className='text-amber-400'>{selectedCandle.open?.toFixed(5)}</b></div>
           <div>High: <b className='text-amber-500'>{selectedCandle.high?.toFixed(5)}</b></div>
@@ -269,8 +263,7 @@ export default function LiveCandlestickChart() {
 
 
       <GlobalTimer onTick={handleTimerUpdate} onCandleUpdate={handleCandleUpdate} />
-      
-    
+
     </div>
     <Sidebar/>
     </>
